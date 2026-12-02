@@ -96,6 +96,8 @@ Add SSH server -> Ansible server public ip, username- ansadmin and provide passw
 
 Create Freestyle Job with providing git repo details, Post-build actions -> select ansible server , files- target/*.war,Dockerfile
 
+<img src="./images/maven.png" alt="maven" width="400">
+
 <img src="./images/CI-Job.png" alt="CI-Job" width="400">
 
 Install docker on Ansible server:
