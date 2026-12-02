@@ -305,9 +305,9 @@ App:
 
 ## Cleanup
 
-$ kubectl delete deployment.apps/regapp
-$ kubectl delete service/service
-$ eksctl delete cluster regapp --region ap-southeast-2
+      kubectl delete deployment.apps/regapp
+      kubectl delete service/service
+      eksctl delete cluster regapp --region ap-southeast-2
       
 
        
