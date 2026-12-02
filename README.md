@@ -96,6 +96,8 @@ Add SSH server -> Ansible server public ip, username- ansadmin and provide passw
 
 Create Freestyle Job with providing git repo details, Post-build actions -> select ansible server , files- target/*.war,Dockerfile
 
+<img src="./images/CI-Job.png" alt="CI-Job" width="400">
+
 Install docker on Ansible server:
 
       sudo yum install docker
@@ -111,10 +113,10 @@ Install docker on Ansible server:
       [ansible]
       <private-ip-adress of ansible>
 
-      ssh-copy-id <private-ip-adress of ansible> or
-      ssh-copy-id ansadmin@172.31.41.25
+       ssh-copy-id <private-ip-adress of ansible> or
+       ssh-copy-id ansadmin@172.31.41.25
 
-      vi regapp.yml
+       vi regapp.yml
 
       - hosts: ansible
 
@@ -188,6 +190,8 @@ Add IAM role to bootstrap server- ec2 admin access
       sudo systemctl restart sshd
       sudo systemctl status sshd.service
 
+      in ansible server- 
+
       In Ansible server add kubernetes host
       sudo vi /etc/ansible/hosts
 
@@ -198,82 +202,109 @@ Add IAM role to bootstrap server- ec2 admin access
       
 
 # Create deployment Manifest File
-Refer===https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
-sudo vi regapp-deployment.yml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: virtualtechbox-regapp
-  labels:
-     app: regapp
+      Refer===https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+      sudo vi regapp-deployment.yml
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: regapp
+        labels:
+           app: regapp
 
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: regapp
+      spec:
+        replicas: 2
+        selector:
+          matchLabels:
+            app: regapp
 
-  template:
-    metadata:
-      labels:
-        app: regapp
-    spec:
-      containers:
-      - name: regapp
-        image: ashfaque9x/regapp
-        imagePullPolicy: Always
-        ports:
-        - containerPort: 8080
-  strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 1
+        template:
+          metadata:
+            labels:
+              app: regapp
+          spec:
+            containers:
+            - name: regapp
+              image: sreenija4363/regapp
+              imagePullPolicy: Always
+              ports:
+              - containerPort: 8080
+        strategy:
+          type: RollingUpdate
+          rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 1
 
 # Create Service Manifest File 
-Refer===https://kubernetes.io/docs/tutorials/services/connect-applications-service/
-sudo vi regapp-service.yml
+      Refer===https://kubernetes.io/docs/tutorials/services/connect-applications-service/
+      sudo vi regapp-service.yml
 
-apiVersion: v1
-kind: Service
-metadata:
-  name: service
-  labels:
-    app: regapp 
-spec:
-  selector:
-    app: regapp 
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: service
+        labels:
+          app: regapp 
+      spec:
+        selector:
+          app: regapp 
 
-  ports:
-    - port: 8080
-      targetPort: 8080
+        ports:
+          - port: 8080
+            targetPort: 8080
 
-  type: LoadBalancer
+        type: LoadBalancer
+
+      sudo cat /etc/ansible/hosts
+      [ansible]
+      172.31.36.222 (ansible-private-ip)
+
+      [kubernetes]
+      172.31.42.73 (bootstrap server private-ip)
+
+      [kubernetes:vars]
+      ansible_user=ec2-user
+      ansible_become=true
 
 
 
       
 # Create Ansible Playbook to Run Deployment and Service Manifest files
-mv regapp.yml creat_image_regapp.yml 
-sudo vi kube_deploy.yml
----
-- hosts: kubernetes
-  user: root
+      mv regapp.yml creat_image_regapp.yml 
+      sudo vi kube_deploy.yml
+      ---
+      - hosts: kubernetes
+        user: root
 
-  tasks:
-    - name: deploy regapp on kubernetes
-      command: kubectl apply -f /opt/regapp-deployment.yml
+        tasks:
+          - name: deploy regapp on kubernetes
+            command: kubectl apply -f /opt/regapp-deployment.yml
 
-    - name: create service for regapp
-      command: kubectl apply -f /opt/regapp-service.yml
+          - name: create service for regapp
+            command: kubectl apply -f /opt/regapp-service.yml
 
-    - name: update deployment with new pods if image updated in docker hub
-      command: kubectl rollout restart deployment.apps/regapp
+          - name: update deployment with new pods if image updated in docker hub
+            command: kubectl rollout restart deployment.apps/regapp
 
-ansible-playbook kube_deploy.yml
-Exec command:ansible-playbook /opt/docker/kube_deploy.yml
+      ansible-playbook kube_deploy.yml
+      Exec command:ansible-playbook /opt/docker/kube_deploy.yml
 
-===============================Cleanup==================================
+      kubectl get svc
+
+
+App:
+
+<img src="./images/Job.png" alt="CI-Job" width="400">
+
+<img src="./images/Servers.png" alt="Servers" width="400">
+
+<img src="./images/Stack.png" alt="Stack" width="400">
+
+<img src="./images/cluster.png" alt="cluster" width="400">
+
+<img src="./images/App.png" alt="App" width="400">
+
+## Cleanup
+
 $ kubectl delete deployment.apps/regapp
 $ kubectl delete service/service
 $ eksctl delete cluster regapp --region ap-southeast-2
